@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умная банка - Мониторинг</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+            background-color: #f0f8ff;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        #distance {
+            font-size: 72px;
+            font-weight: bold;
+            color: #3498db;
+            margin: 30px 0;
+        }
+        .unit {
+            font-size: 24px;
+            color: #7f8c8d;
+        }
+        .status {
+            font-size: 18px;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .full {
+            background-color: #ffeaa7;
+            color: #d35400;
+        }
+        .empty {
+            background-color: #a29bfe;
+            color: #2d3436;
+        }
+        .info {
+            margin-top: 30px;
+            color: #636e72;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍯 Умная банка</h1>
+        <p>Текущий уровень содержимого:</p>
+        
+        <div id="distance">--</div><span class="unit">см</span>
+        
+        <div id="status" class="status"></div>
+        
+        <div class="info">
+            <p>Данные обновляются каждые 20 секунд.</p>
+            <p>Проект реализован на Arduino и GitHub Pages.</p>
+        </div>
+        
+        <div class="info">
+            <p><strong>Интерпретация:</strong><br>
+            > 15 см: Банка пуста<br>
+            5 - 15 см: Банка заполняется<br>
+            < 5 см: Банка почти полная</p>
+        </div>
+    </div>
+
+    <script>
+        // === НАСТРОЙКИ ===
+        // Ключ для ЧТЕНИЯ из ThingSpeak (публичный, его можно не скрывать)
+        const CHANNEL_ID = '3244548'; // Замените на ID вашего канала
+        const READ_API_KEY = 'AM70GHETNVBGMWCW'; // Замените на ваш Read API Key
+        const FIELD_NUMBER = 1; // Номер поля в ThingSpeak
+
+        // === ФУНКЦИЯ ДЛЯ ПОЛУЧЕНИЯ ДАННЫХ ===
+        function fetchDistance() {
+            // Формируем URL для запроса последнего значения из ThingSpeak
+            const url = https://api.thingspeak.com/channels/${CHANNEL_ID}/fields/${FIELD_NUMBER}/last.json?api_key=${READ_API_KEY};
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    const distance = parseFloat(data.field1);
+                    const elem = document.getElementById('distance');
+                    const statusElem = document.getElementById('status');
+                    
+                    if (!isNaN(distance)) {
+                        // Обновляем число
+                        elem.textContent = distance.toFixed(1);
+                        
+                        // Меняем статус и цвет
+                        if (distance > 15) {
+                            statusElem.textContent = "🟡 Банка почти пуста. Пора пополнить запасы!";
+                            statusElem.className = "status empty";
+                        } else if (distance > 5) {
+                            statusElem.textContent = "🟢 Банка заполняется. Все в порядке.";
+                            statusElem.className = "status";
+                        } else {
+                            statusElem.textContent = "🔴 Банка почти полная! Можно экономить.";
+                            statusElem.className = "status full";
+                        }
+                    } else {
+                        elem.textContent = "--";
+                        statusElem.textContent = "Нет данных с датчика...";
+                    }
+                })
+                .catch(error => {
+                    console.log('Ошибка загрузки данных:', error);
+                    document.getElementById('distance').textContent = "??";
+                    document.getElementById('status').textContent = "Ошибка подключения к серверу данных.";
+                });
+        }
+
+        // === ЗАПУСК ===
+        // Загружаем данные сразу при открытии страницы
+        fetchDistance();
+        // ... и затем каждые 20 секунд
+        setInterval(fetchDistance, 20000);
+    </script>
+</body>
+</html>
